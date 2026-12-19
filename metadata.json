@@ -1,0 +1,6 @@
+{
+  "name": "QR Code Scanner",
+  "description": "Fast and versatile QR & Barcode Scanner powered by Google ML Kit, featuring live camera scanning, gallery image recognition, custom QR generator, structured data actions, and scan history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

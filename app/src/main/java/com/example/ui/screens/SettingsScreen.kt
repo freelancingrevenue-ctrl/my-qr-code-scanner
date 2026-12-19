@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import com.example.ads.AdCategory
 import com.example.ads.AdMobManager
 import com.example.ads.findActivity
 import com.example.mlkit.ContextActionHelper
@@ -300,8 +301,8 @@ fun SettingsScreen(
 
                     // 1. Banner
                     AdUnitStatusRow(
-                        title = "Banner Ad",
-                        unitId = AdMobManager.BANNER_AD_UNIT_ID,
+                        title = "${AdCategory.BANNER.title} Ad",
+                        unitId = "${AdCategory.BANNER.unitId}\n${AdCategory.BANNER.placementSummary}",
                         badgeText = when {
                             isPremiumActive -> "VIP Off"
                             isBannerLoaded -> "Loaded"
@@ -314,8 +315,8 @@ fun SettingsScreen(
 
                     // 2. Native Advanced
                     AdUnitStatusRow(
-                        title = "Native Advanced Ad",
-                        unitId = AdMobManager.NATIVE_AD_UNIT_ID,
+                        title = "${AdCategory.NATIVE_ADVANCED.title} Ad",
+                        unitId = "${AdCategory.NATIVE_ADVANCED.unitId}\n${AdCategory.NATIVE_ADVANCED.placementSummary}",
                         badgeText = when {
                             isPremiumActive -> "VIP Off"
                             isNativeLoaded -> "Loaded"
@@ -340,7 +341,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = AdMobManager.INTERSTITIAL_AD_UNIT_ID,
+                                text = "${AdCategory.INTERSTITIAL.unitId}\n${AdCategory.INTERSTITIAL.placementSummary}",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -380,7 +381,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (isPremiumActive) "VIP Ad-Free Active" else AdMobManager.REWARDED_AD_UNIT_ID,
+                                text = if (isPremiumActive) "VIP Ad-Free Active" else "${AdCategory.REWARDED.unitId}\n${AdCategory.REWARDED.placementSummary}",
                                 fontSize = 11.sp,
                                 color = if (isPremiumActive) EmeraldSuccess else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -426,7 +427,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = AdMobManager.REWARDED_INTERSTITIAL_AD_UNIT_ID,
+                                text = "${AdCategory.REWARDED_INTERSTITIAL.unitId}\n${AdCategory.REWARDED_INTERSTITIAL.placementSummary}",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -466,7 +467,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = AdMobManager.APP_OPEN_AD_UNIT_ID,
+                                text = "${AdCategory.APP_OPEN.unitId}\n${AdCategory.APP_OPEN.placementSummary}",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -506,7 +507,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Bottom banner, native in History, app open on resume, interstitial after scans, and opt-in rewarded ads.",
+                                text = "Balanced live ads for all users: bottom banner, one native card in History, app open (4 min cooldown), interstitial (every 5 scans / 2 min cooldown), and opt-in rewarded ads.",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 16.sp

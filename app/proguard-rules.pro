@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Google Mobile Ads SDK (safe keep rules for release builds)
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.ads.** { *; }
+-keepattributes *Annotation*
+-dontwarn com.google.android.gms.ads.**
+

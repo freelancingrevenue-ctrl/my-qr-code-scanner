@@ -30,20 +30,20 @@ import kotlinx.coroutines.launch
 object AdMobManager {
     private const val TAG = "AdMobManager"
 
-    // Live Google AdMob Account — App ID & All Ad Unit IDs
-    const val APP_ID = "ca-app-pub-2445365456381337~4947775466"
-    const val BANNER_AD_UNIT_ID = "ca-app-pub-2445365456381337/8928061690"
-    const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-2445365456381337/4877136047"
-    const val REWARDED_AD_UNIT_ID = "ca-app-pub-2445365456381337/7382367114"
-    const val REWARDED_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-2445365456381337/8695448783"
-    const val NATIVE_AD_UNIT_ID = "ca-app-pub-2445365456381337/5518107757"
-    const val APP_OPEN_AD_UNIT_ID = "ca-app-pub-2445365456381337/4695980679"
-    const val APP_ADS_TXT_RECORD = "google.com, pub-2445365456381337, DIRECT, f08c47fec0942fa0"
+    // Live Google AdMob Account — referenced by category from AdMobUnits
+    const val APP_ID = AdMobUnits.APP_ID
+    const val BANNER_AD_UNIT_ID = AdMobUnits.BANNER_AD_UNIT_ID
+    const val INTERSTITIAL_AD_UNIT_ID = AdMobUnits.INTERSTITIAL_AD_UNIT_ID
+    const val REWARDED_AD_UNIT_ID = AdMobUnits.REWARDED_AD_UNIT_ID
+    const val REWARDED_INTERSTITIAL_AD_UNIT_ID = AdMobUnits.REWARDED_INTERSTITIAL_AD_UNIT_ID
+    const val NATIVE_AD_UNIT_ID = AdMobUnits.NATIVE_AD_UNIT_ID
+    const val APP_OPEN_AD_UNIT_ID = AdMobUnits.APP_OPEN_AD_UNIT_ID
+    const val APP_ADS_TXT_RECORD = AdMobUnits.APP_ADS_TXT_RECORD
 
-    // Google AdMob compliant pacing / cooldown intervals
-    private const val INTERSTITIAL_SCANS_THRESHOLD = 3
-    private const val INTERSTITIAL_COOLDOWN_MS = 60_000L
-    private const val APP_OPEN_COOLDOWN_MS = 30_000L
+    // User-comfortable Google AdMob pacing / cooldown intervals (no excessive ads)
+    private const val INTERSTITIAL_SCANS_THRESHOLD = 5
+    private const val INTERSTITIAL_COOLDOWN_MS = 120_000L
+    private const val APP_OPEN_COOLDOWN_MS = 240_000L
     private const val APP_OPEN_EXPIRY_HOURS = 4L
 
     // Exponential retry backoff for transient load failures / pending fill

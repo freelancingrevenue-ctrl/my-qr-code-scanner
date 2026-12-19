@@ -21,13 +21,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
 
       - name: Set up Android SDK
         shell: bash
@@ -60,9 +61,6 @@ jobs:
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;36.0.0" "platforms;android-36"
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-36.1" || true
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
       - name: Prepare Gradle wrapper & environment
         run: |
           chmod +x gradlew
@@ -90,14 +88,14 @@ jobs:
         run: ./gradlew :app:assembleDebug :app:bundleDebug --stacktrace
 
       - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Upload Debug AAB artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-debug-aab
           path: app/build/outputs/bundle/debug/*.aab
@@ -132,7 +130,7 @@ jobs:
 
       - name: Upload Release APK artifact
         if: steps.release_secrets.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-release-apk
           path: app/build/outputs/apk/release/*.apk
@@ -140,7 +138,7 @@ jobs:
 
       - name: Upload Release AAB artifact
         if: steps.release_secrets.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-release-aab
           path: app/build/outputs/bundle/release/*.aab

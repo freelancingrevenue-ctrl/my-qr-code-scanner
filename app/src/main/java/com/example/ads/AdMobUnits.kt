@@ -1,10 +1,11 @@
 package com.example.ads
 
 /**
- * Categorized Google AdMob configuration for all live ad placements.
- * All users who install the APK receive these live production ad units by default.
+ * Internal categorized Google AdMob configuration.
+ * All ad unit and publisher identifiers are kept private inside the ads module
+ * and never displayed in user-facing UI screens.
  */
-enum class AdCategory(
+internal enum class AdCategory(
     val title: String,
     val unitId: String,
     val placementSummary: String
@@ -17,7 +18,7 @@ enum class AdCategory(
     REWARDED(
         title = "Rewarded",
         unitId = AdMobUnits.REWARDED_AD_UNIT_ID,
-        placementSummary = "Opt-in only • 60 min ad-free reward"
+        placementSummary = "Opt-in • 60 min ad-free reward"
     ),
     INTERSTITIAL(
         title = "Interstitial",
@@ -32,7 +33,7 @@ enum class AdCategory(
     REWARDED_INTERSTITIAL(
         title = "Rewarded Interstitial",
         unitId = AdMobUnits.REWARDED_INTERSTITIAL_AD_UNIT_ID,
-        placementSummary = "Skippable prompt on CSV export • 30 min ad-free"
+        placementSummary = "App start & CSV export prompt • 30 min ad-free"
     ),
     APP_OPEN(
         title = "App Open",
@@ -41,16 +42,14 @@ enum class AdCategory(
     )
 }
 
-object AdMobUnits {
+internal object AdMobUnits {
     const val APP_ID = "ca-app-pub-2445365456381337~4947775466"
 
-    // Live Ad Unit IDs organized by category
+    // Private live Ad Unit IDs organized by category
     const val BANNER_AD_UNIT_ID = "ca-app-pub-2445365456381337/8928061690"
     const val REWARDED_AD_UNIT_ID = "ca-app-pub-2445365456381337/7382367114"
     const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-2445365456381337/4877136047"
     const val NATIVE_AD_UNIT_ID = "ca-app-pub-2445365456381337/5518107757"
     const val REWARDED_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-2445365456381337/8695448783"
     const val APP_OPEN_AD_UNIT_ID = "ca-app-pub-2445365456381337/4695980679"
-
-    const val APP_ADS_TXT_RECORD = "google.com, pub-2445365456381337, DIRECT, f08c47fec0942fa0"
 }

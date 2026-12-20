@@ -85,7 +85,15 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         autoCopy: Boolean,
         autoOpenUrl: Boolean
     ) {
-        if (_uiState.value.isScanningPaused) return
+        val currentState = _uiState.value
+        if (currentState.isScanningPaused || (!currentState.isBatchMode && currentState.activeResult != null)) {
+            return
+        }
+
+        // Immediately pause in single-scan mode so subsequent frames don't trigger duplicates
+        if (!currentState.isBatchMode) {
+            _uiState.update { it.copy(isScanningPaused = true) }
+        }
 
         viewModelScope.launch {
             // Persist to Room

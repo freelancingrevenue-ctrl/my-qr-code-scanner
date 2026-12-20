@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -28,7 +29,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ads.AdMobBannerAd
 import com.example.ads.AdMobManager
+import com.example.ads.findActivity
 import com.example.ui.screens.GalleryScanScreen
 import com.example.ui.screens.GenerateQrScreen
 import com.example.ui.screens.HistoryScreen
@@ -77,8 +82,23 @@ fun MainScreen() {
     val historyViewModel: HistoryViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
 
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
     val rewardedUntil by AdMobManager.rewardedUnlockedUntil.collectAsStateWithLifecycle()
     val isPremiumActive = remember(rewardedUntil) { System.currentTimeMillis() < rewardedUntil }
+    val isRewardedInterstitialLoaded by AdMobManager.isRewardedInterstitialLoaded.collectAsStateWithLifecycle()
+    val startupAdHandled by AdMobManager.startupRewardedInterstitialHandled.collectAsStateWithLifecycle()
+    val launchTimeMs = remember { System.currentTimeMillis() }
+    var showStartupRewardedDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRewardedInterstitialLoaded, startupAdHandled, isPremiumActive) {
+        val withinLaunchWindow = (System.currentTimeMillis() - launchTimeMs) <= 20_000L
+        if (!startupAdHandled && !isPremiumActive && isRewardedInterstitialLoaded && withinLaunchWindow && activity != null) {
+            AdMobManager.markStartupRewardedInterstitialHandled()
+            AdMobManager.setStartupDialogVisible(true)
+            showStartupRewardedDialog = true
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
@@ -157,5 +177,36 @@ fun MainScreen() {
                 }
             }
         }
+    }
+
+    // Startup Rewarded Interstitial Ad opt-in prompt (per Google AdMob policy)
+    if (showStartupRewardedDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showStartupRewardedDialog = false
+                AdMobManager.setStartupDialogVisible(false)
+            },
+            title = { Text("Start Ad-Free for 30 Min") },
+            text = {
+                Text("Watch a short rewarded interstitial ad now to enjoy 30 minutes without banner or pop-up ads, or skip to start scanning right away.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showStartupRewardedDialog = false
+                    AdMobManager.setStartupDialogVisible(false)
+                    activity?.let { act -> AdMobManager.showRewardedInterstitial(act) }
+                }) {
+                    Text("Watch Ad", color = CyanPrimary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showStartupRewardedDialog = false
+                    AdMobManager.setStartupDialogVisible(false)
+                }) {
+                    Text("Skip")
+                }
+            }
+        )
     }
 }

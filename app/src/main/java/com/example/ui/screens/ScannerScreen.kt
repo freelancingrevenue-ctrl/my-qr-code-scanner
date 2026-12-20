@@ -4,12 +4,19 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.util.Log
+import android.util.Size
+import android.view.MotionEvent
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import java.util.concurrent.TimeUnit
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,7 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -141,6 +148,7 @@ fun ScannerScreen(
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     val activity = remember(context) { context.findActivity() }
     val currentSettingsState by rememberUpdatedState(settingsState)
+    val latestCameraProvider by rememberUpdatedState(cameraProvider)
     val cameraAnalyzer = remember {
         CameraAnalyzer { item ->
             scannerViewModel.onBarcodeDetected(
@@ -169,7 +177,17 @@ fun ScannerScreen(
                 it.surfaceProvider = view.surfaceProvider
             }
 
+            val resolutionSelector = ResolutionSelector.Builder()
+                .setResolutionStrategy(
+                    ResolutionStrategy(
+                        Size(1280, 720),
+                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                    )
+                )
+                .build()
+
             val imageAnalysis = ImageAnalysis.Builder()
+                .setResolutionSelector(resolutionSelector)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
                 .also {
@@ -193,8 +211,21 @@ fun ScannerScreen(
             camera.cameraInfo.zoomState.value?.let { zoomState ->
                 scannerViewModel.setMaxZoomRatio(zoomState.maxZoomRatio)
             }
+
+            // Enable tap-to-focus on preview for sharp close-up QR scans
+            view.setOnTouchListener { v, event ->
+                if (event.action == MotionEvent.ACTION_UP) {
+                    val point = view.meteringPointFactory.createPoint(event.x, event.y)
+                    val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
+                        .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                        .build()
+                    camera.cameraControl.startFocusAndMetering(action)
+                    v.performClick()
+                }
+                true
+            }
         } catch (exc: Exception) {
-            exc.printStackTrace()
+            Log.e("ScannerScreen", "Failed to bind CameraX use cases", exc)
         }
     }
 
@@ -227,13 +258,15 @@ fun ScannerScreen(
         cameraControl?.setZoomRatio(scannerState.zoomRatio)
     }
 
-    DisposableEffect(cameraProvider) {
+    // Only unbind camera and shut down analyzer/executor when leaving ScannerScreen completely
+    DisposableEffect(Unit) {
         onDispose {
             try {
-                cameraProvider?.unbindAll()
+                latestCameraProvider?.unbindAll()
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.w("ScannerScreen", "Error unbinding camera provider", e)
             }
+            cameraAnalyzer.close()
             cameraExecutor.shutdown()
         }
     }

@@ -128,7 +128,7 @@ fun AdMobBannerAd(
                             )
                             adListener = object : AdListener() {
                                 override fun onAdLoaded() {
-                                    Log.d("AdMobBannerAd", "Anchored banner loaded: $adUnitId")
+                                    Log.d("AdMobBannerAd", "Anchored banner loaded")
                                     retryDelayMs = BANNER_INITIAL_RETRY_MS
                                     retryHandler.removeCallbacks(retryRunnable)
                                     AdMobManager.setBannerLoaded(true)

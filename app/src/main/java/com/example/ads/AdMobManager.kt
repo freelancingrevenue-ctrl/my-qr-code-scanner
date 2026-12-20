@@ -30,15 +30,13 @@ import kotlinx.coroutines.launch
 object AdMobManager {
     private const val TAG = "AdMobManager"
 
-    // Live Google AdMob Account — referenced by category from AdMobUnits
-    const val APP_ID = AdMobUnits.APP_ID
-    const val BANNER_AD_UNIT_ID = AdMobUnits.BANNER_AD_UNIT_ID
-    const val INTERSTITIAL_AD_UNIT_ID = AdMobUnits.INTERSTITIAL_AD_UNIT_ID
-    const val REWARDED_AD_UNIT_ID = AdMobUnits.REWARDED_AD_UNIT_ID
-    const val REWARDED_INTERSTITIAL_AD_UNIT_ID = AdMobUnits.REWARDED_INTERSTITIAL_AD_UNIT_ID
-    const val NATIVE_AD_UNIT_ID = AdMobUnits.NATIVE_AD_UNIT_ID
-    const val APP_OPEN_AD_UNIT_ID = AdMobUnits.APP_OPEN_AD_UNIT_ID
-    const val APP_ADS_TXT_RECORD = AdMobUnits.APP_ADS_TXT_RECORD
+    // Private Google AdMob Account — referenced internally by category from AdMobUnits
+    internal const val BANNER_AD_UNIT_ID = AdMobUnits.BANNER_AD_UNIT_ID
+    internal const val INTERSTITIAL_AD_UNIT_ID = AdMobUnits.INTERSTITIAL_AD_UNIT_ID
+    internal const val REWARDED_AD_UNIT_ID = AdMobUnits.REWARDED_AD_UNIT_ID
+    internal const val REWARDED_INTERSTITIAL_AD_UNIT_ID = AdMobUnits.REWARDED_INTERSTITIAL_AD_UNIT_ID
+    internal const val NATIVE_AD_UNIT_ID = AdMobUnits.NATIVE_AD_UNIT_ID
+    internal const val APP_OPEN_AD_UNIT_ID = AdMobUnits.APP_OPEN_AD_UNIT_ID
 
     // User-comfortable Google AdMob pacing / cooldown intervals (no excessive ads)
     private const val INTERSTITIAL_SCANS_THRESHOLD = 5
@@ -90,6 +88,12 @@ object AdMobManager {
 
     private val _rewardedUnlockedUntil = MutableStateFlow(0L)
     val rewardedUnlockedUntil: StateFlow<Long> = _rewardedUnlockedUntil.asStateFlow()
+
+    private val _startupRewardedInterstitialHandled = MutableStateFlow(false)
+    val startupRewardedInterstitialHandled: StateFlow<Boolean> = _startupRewardedInterstitialHandled.asStateFlow()
+
+    @Volatile
+    private var isStartupDialogVisible = false
 
     private var interstitialAd: InterstitialAd? = null
     private var rewardedAd: RewardedAd? = null
@@ -585,8 +589,16 @@ object AdMobManager {
         }
     }
 
+    fun markStartupRewardedInterstitialHandled() {
+        _startupRewardedInterstitialHandled.value = true
+    }
+
+    fun setStartupDialogVisible(visible: Boolean) {
+        isStartupDialogVisible = visible
+    }
+
     fun showAppOpenAdIfAvailable(activity: Activity, onComplete: () -> Unit = {}) {
-        if (isPremiumActive() || isShowingFullScreenAd) {
+        if (isPremiumActive() || isShowingFullScreenAd || isStartupDialogVisible) {
             onComplete()
             return
         }

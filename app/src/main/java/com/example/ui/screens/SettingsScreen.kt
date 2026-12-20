@@ -59,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import com.example.ads.AdCategory
 import com.example.ads.AdMobManager
 import com.example.ads.findActivity
 import com.example.mlkit.ContextActionHelper
@@ -78,14 +77,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val isAdsInitialized by AdMobManager.isInitialized.collectAsStateWithLifecycle()
-    val isInterstitialLoaded by AdMobManager.isInterstitialLoaded.collectAsStateWithLifecycle()
     val isRewardedLoaded by AdMobManager.isRewardedLoaded.collectAsStateWithLifecycle()
     val isRewardedInterstitialLoaded by AdMobManager.isRewardedInterstitialLoaded.collectAsStateWithLifecycle()
-    val isAppOpenLoaded by AdMobManager.isAppOpenLoaded.collectAsStateWithLifecycle()
-    val isBannerLoaded by AdMobManager.isBannerLoaded.collectAsStateWithLifecycle()
-    val isNativeLoaded by AdMobManager.isNativeLoaded.collectAsStateWithLifecycle()
-    val useTestAdUnits by AdMobManager.useTestAdUnits.collectAsStateWithLifecycle()
     val lastAdMessage by AdMobManager.lastMessage.collectAsStateWithLifecycle()
     val rewardedUntil by AdMobManager.rewardedUnlockedUntil.collectAsStateWithLifecycle()
     val isPremiumActive = remember(rewardedUntil) { System.currentTimeMillis() < rewardedUntil }
@@ -240,9 +233,9 @@ fun SettingsScreen(
                 }
             }
 
-            // Google AdMob Monetization Section
+            // Private User-Facing Support & Ad-Free Rewards Section (no IDs exposed)
             Text(
-                text = "GOOGLE ADMOB MONETIZATION",
+                text = "SUPPORT & REWARDS",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = CyanPrimary,
@@ -258,7 +251,6 @@ fun SettingsScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Header with App ID and Status
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -266,30 +258,28 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "App ID",
-                                fontSize = 14.sp,
+                                text = "Ad-Free Mode",
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = AdMobManager.APP_ID,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = lastAdMessage,
+                                text = if (isPremiumActive) {
+                                    "VIP ad-free browsing is active"
+                                } else {
+                                    "Watch a short video to pause banner and pop-up ads"
+                                },
                                 fontSize = 12.sp,
-                                color = if (isAdsInitialized) EmeraldSuccess else CyanPrimary
+                                color = if (isPremiumActive) EmeraldSuccess else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-
                         Surface(
-                            color = if (isAdsInitialized) EmeraldSuccess.copy(alpha = 0.2f) else CyanPrimary.copy(alpha = 0.2f),
+                            color = (if (isPremiumActive) EmeraldSuccess else CyanPrimary).copy(alpha = 0.18f),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = if (isAdsInitialized) "Online" else "Connecting",
-                                color = if (isAdsInitialized) EmeraldSuccess else CyanPrimary,
+                                text = if (isPremiumActive) "Active" else "Free",
+                                color = if (isPremiumActive) EmeraldSuccess else CyanPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -299,35 +289,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-                    // 1. Banner
-                    AdUnitStatusRow(
-                        title = "${AdCategory.BANNER.title} Ad",
-                        unitId = "${AdCategory.BANNER.unitId}\n${AdCategory.BANNER.placementSummary}",
-                        badgeText = when {
-                            isPremiumActive -> "VIP Off"
-                            isBannerLoaded -> "Loaded"
-                            else -> "Active"
-                        },
-                        isPositive = isBannerLoaded || isPremiumActive
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // 2. Native Advanced
-                    AdUnitStatusRow(
-                        title = "${AdCategory.NATIVE_ADVANCED.title} Ad",
-                        unitId = "${AdCategory.NATIVE_ADVANCED.unitId}\n${AdCategory.NATIVE_ADVANCED.placementSummary}",
-                        badgeText = when {
-                            isPremiumActive -> "VIP Off"
-                            isNativeLoaded -> "Loaded"
-                            else -> "Active"
-                        },
-                        isPositive = isNativeLoaded || isPremiumActive
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // 3. Interstitial
+                    // Rewarded Video Option (60 min ad-free)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -335,55 +297,15 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Interstitial Ad",
+                                text = "60 Min Ad-Free",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${AdCategory.INTERSTITIAL.unitId}\n${AdCategory.INTERSTITIAL.placementSummary}",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        OutlinedButton(
-                            onClick = {
-                                if (!isInterstitialLoaded) {
-                                    AdMobManager.loadInterstitial(context)
-                                } else {
-                                    activity?.let { act -> AdMobManager.showInterstitial(act) }
-                                }
-                            },
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = if (isInterstitialLoaded) "Show" else "Load",
+                                text = if (isRewardedLoaded) "Ready to watch" else "Loading video...",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // 4. Rewarded
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Rewarded Ad",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = if (isPremiumActive) "VIP Ad-Free Active" else "${AdCategory.REWARDED.unitId}\n${AdCategory.REWARDED.placementSummary}",
-                                fontSize = 11.sp,
-                                color = if (isPremiumActive) EmeraldSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -398,6 +320,7 @@ fun SettingsScreen(
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.testTag("reward_60m_button"),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isRewardedLoaded) IndigoAccent else MaterialTheme.colorScheme.surfaceVariant
                             )
@@ -413,7 +336,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-                    // 5. Rewarded Interstitial
+                    // Rewarded Interstitial Option (30 min ad-free)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -421,14 +344,14 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Rewarded Interstitial",
+                                text = "30 Min Ad-Free",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${AdCategory.REWARDED_INTERSTITIAL.unitId}\n${AdCategory.REWARDED_INTERSTITIAL.placementSummary}",
-                                fontSize = 11.sp,
+                                text = if (isRewardedInterstitialLoaded) "Short bonus reward ready" else "Loading reward...",
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -441,7 +364,8 @@ fun SettingsScreen(
                                     showRewardedInterstitialPrompt = true
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.testTag("reward_30m_button")
                         ) {
                             Text(
                                 text = if (isRewardedInterstitialLoaded) "Watch" else "Load",
@@ -451,165 +375,12 @@ fun SettingsScreen(
                         }
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // 6. App Open
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "App Open Ad",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "${AdCategory.APP_OPEN.unitId}\n${AdCategory.APP_OPEN.placementSummary}",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        OutlinedButton(
-                            onClick = {
-                                if (!isAppOpenLoaded) {
-                                    AdMobManager.loadAppOpenAd(context)
-                                } else {
-                                    activity?.let { act -> AdMobManager.showAppOpenAdIfAvailable(act) }
-                                }
-                            },
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = if (isAppOpenLoaded) "Show" else "Load",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // Compliant AdMob Live Placement Summary + Manual Reload
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "AdMob Compliant Placements",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Balanced live ads for all users: bottom banner, one native card in History, app open (4 min cooldown), interstitial (every 5 scans / 2 min cooldown), and opt-in rewarded ads.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 16.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        OutlinedButton(
-                            onClick = { AdMobManager.reloadAllAds(context) },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.testTag("reload_all_ads_button")
-                        ) {
-                            Text(
-                                text = "Reload",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // Sample Test Ad Units Toggle
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Use Google Test Ad Units",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = if (useTestAdUnits) {
-                                    "Serving Google sample test ads"
-                                } else {
-                                    "Serving your live AdMob ad units"
-                                },
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = useTestAdUnits,
-                            onCheckedChange = { AdMobManager.setUseTestAdUnits(it) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color(0xFF00363D),
-                                checkedTrackColor = CyanPrimary
-                            )
+                    if (isPremiumActive && lastAdMessage.isNotBlank()) {
+                        Text(
+                            text = lastAdMessage,
+                            fontSize = 12.sp,
+                            color = EmeraldSuccess
                         )
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                    // app-ads.txt Verification Note
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "app-ads.txt Verification",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = CyanPrimary
-                                )
-                                OutlinedButton(
-                                    onClick = {
-                                        ContextActionHelper.copyToClipboard(
-                                            context = context,
-                                            text = AdMobManager.APP_ADS_TXT_RECORD,
-                                            toastMessage = "app-ads.txt copied"
-                                        )
-                                    },
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text("Copy", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            Text(
-                                text = AdMobManager.APP_ADS_TXT_RECORD,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Publish app-ads.txt at the root of your Google Play developer website (e.g. yourdomain.com/app-ads.txt) and allow 24h for AdMob to crawl and verify.",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 15.sp
-                            )
-                        }
                     }
                 }
             }

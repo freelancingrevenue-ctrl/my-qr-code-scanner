@@ -1,5 +1,6 @@
 package com.example.mlkit
 
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -19,8 +20,17 @@ class CameraAnalyzer(
         .build()
 
     private val scanner = BarcodeScanning.getClient(options)
+
+    @Volatile
     private var isScanningEnabled = true
+
+    @Volatile
+    private var isClosed = false
+
+    @Volatile
     private var lastScannedValue: String? = null
+
+    @Volatile
     private var lastScannedTime: Long = 0
 
     fun setScanningEnabled(enabled: Boolean) {
@@ -32,38 +42,53 @@ class CameraAnalyzer(
         lastScannedTime = 0
     }
 
+    fun close() {
+        if (!isClosed) {
+            isClosed = true
+            try {
+                scanner.close()
+            } catch (e: Exception) {
+                Log.w("CameraAnalyzer", "Error closing ML Kit scanner", e)
+            }
+        }
+    }
+
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(imageProxy: ImageProxy) {
         val mediaImage = imageProxy.image
-        if (mediaImage != null && isScanningEnabled) {
-            try {
-                val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                scanner.process(image)
-                    .addOnSuccessListener { barcodes ->
-                        if (barcodes.isNotEmpty()) {
-                            val first = barcodes.first()
-                            val rawValue = first.rawValue ?: first.displayValue ?: ""
-                            val now = System.currentTimeMillis()
+        if (mediaImage == null || !isScanningEnabled || isClosed) {
+            imageProxy.close()
+            return
+        }
 
-                            // Debounce identical scans within 1.5 seconds if continuous, or deliver first
-                            if (rawValue != lastScannedValue || (now - lastScannedTime > 1500)) {
-                                lastScannedValue = rawValue
-                                lastScannedTime = now
-                                val item = MlKitBarcodeParser.parseBarcode(first)
-                                onBarcodeDetected(item)
-                            }
-                        }
+        try {
+            val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+            scanner.process(image)
+                .addOnSuccessListener { barcodes ->
+                    if (!isScanningEnabled || isClosed || barcodes.isEmpty()) return@addOnSuccessListener
+                    val detected = barcodes.firstOrNull {
+                        !(it.rawValue ?: it.displayValue).isNullOrBlank()
+                    } ?: return@addOnSuccessListener
+
+                    val rawValue = (detected.rawValue ?: detected.displayValue).orEmpty()
+                    val now = System.currentTimeMillis()
+
+                    // Debounce identical scans within 1.5 seconds in continuous/batch mode
+                    if (rawValue != lastScannedValue || (now - lastScannedTime > 1500L)) {
+                        lastScannedValue = rawValue
+                        lastScannedTime = now
+                        val item = MlKitBarcodeParser.parseBarcode(detected)
+                        onBarcodeDetected(item)
                     }
-                    .addOnFailureListener {
-                        // Ignore ML Kit transient frame failure
-                    }
-                    .addOnCompleteListener {
-                        imageProxy.close()
-                    }
-            } catch (e: Exception) {
-                imageProxy.close()
-            }
-        } else {
+                }
+                .addOnFailureListener { e ->
+                    Log.w("CameraAnalyzer", "Barcode frame processing failed: ${e.message}")
+                }
+                .addOnCompleteListener {
+                    imageProxy.close()
+                }
+        } catch (e: Exception) {
+            Log.w("CameraAnalyzer", "Failed to build InputImage: ${e.message}")
             imageProxy.close()
         }
     }
